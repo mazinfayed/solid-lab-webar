@@ -5,12 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>مختبر المجسمات</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <video id="cam" playsinline muted autoplay></video>
 <div id="bg"></div>
 <canvas id="gl"></canvas>
+<div id="ui">
+<div id="touch"></div>
 <div id="groups"></div>
 <div id="labels"></div>
 <div id="pops"></div>
@@ -20,9 +22,11 @@
     <div class="badge">نشاط واقع معزز AR على الويب</div>
     <h1>مختبر المجسمات</h1>
     <p>في هذا المختبر تظهر المجسمات الستة. تعدّ أوجهها وأحرفها ورؤوسها بلمسة من إصبعك، ثم تصنّفها في مجموعات.</p>
-    <button id="startCam" class="big">ادخل المختبر مع الكاميرا</button>
+    <p id="capMsg" class="cap"></p>
+    <button id="startXr" class="big hidden">ادخل المختبر بالواقع المعزز</button>
+    <button id="startCam" class="big alt">ادخل المختبر مع الكاميرا</button>
     <button id="startNoCam" class="big alt">ادخل المختبر بدون كاميرا</button>
-    <p class="small">مع الكاميرا اسمح للمتصفح باستعمالها حتى تظهر المجسمات في مكانك. لن تُحفظ أي صورة.</p>
+    <p class="small">مع الكاميرا اسمح للمتصفح باستعمالها. لن تُحفظ أي صورة.</p>
   </div>
 </section>
 
@@ -37,6 +41,7 @@
   <div id="stage">المرحلة ١</div>
   <div id="counter"></div>
   <button id="tableBtn" type="button">جدولي</button>
+  <button id="recenter" type="button" class="hidden">ثبّت من جديد</button>
 </header>
 
 <section id="card" class="hidden">
@@ -70,6 +75,8 @@
   </div>
 </section>
 
+</div>
+
 <script>
 /* حارس الأخطاء: إن لم يبدأ المختبر خلال ثوانٍ نظهر رسالة واضحة */
 (function () {
@@ -87,6 +94,6 @@
 })();
 </script>
 <script type="importmap">{"imports":{"three":"./libs/three.module.js"}}</script>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>
