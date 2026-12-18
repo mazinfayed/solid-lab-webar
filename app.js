@@ -167,6 +167,7 @@ function showAttr(rig, attr) {
 }
 function markItem(attr, it) {
   it.caught = true;
+  if (it.obj) it.obj.visible = true; // الحرف أو الرأس المعدود يظهر مضيئاً
   it.mat.color.setHex(0xffd23f); it.mat.emissive.setHex(0xffb300); it.mat.emissiveIntensity = 0.7;
   if (attr === 'edge') it.obj.scale.set(1.9, 1, 1.9);
   if (attr === 'vertex') it.obj.scale.setScalar(1.7);
@@ -176,8 +177,9 @@ function resetItems(rig) {
   for (const a of ['face', 'edge', 'vertex']) for (const it of rig.userData.items[a]) {
     it.caught = false; it.hintUntil = 0;
     it.mat.color.setHex(it.base); it.mat.emissive.setHex(0x000000); it.mat.emissiveIntensity = 1;
-    if (it.obj) it.obj.scale.set(1, 1, 1);
+    if (it.obj) { it.obj.scale.set(1, 1, 1); it.obj.visible = false; } // الأحرف والرؤوس مخفية حتى يلمسها التلميذ أو تأتي المساعدة
   }
+  rig.userData.revealed = false;
 }
 
 /* ---------- المشهد ---------- */
@@ -380,8 +382,8 @@ function beginAttr(first) {
   updateCounter();
   const how = {
     face: 'عدّ أوجه ' + s.name + '. الوجه سطح مستوٍ. المس كل وجه مستوٍ مرة واحدة.',
-    edge: 'عدّ أحرف ' + s.name + '. الحرف مكان التقاء وجهين. المس كل حرف أبيض مرة واحدة.',
-    vertex: 'عدّ رؤوس ' + s.name + '. ظهرت الرؤوس نقاطاً بيضاء. المس كل نقطة مرة واحدة.',
+    edge: 'عدّ أحرف ' + s.name + '. الحرف مكان التقاء وجهين. ابحث عن كل حرف والمسه مرة واحدة.',
+    vertex: 'عدّ رؤوس ' + s.name + '. ابحث عن كل رأس والمسه مرة واحدة.',
   }[attr];
   const intro = first ? (hz(s) + ' ' + s.name + '. ') : '';
   say(intro + how + ' اسحب المجسم لتدويره. وعندما تنتهي اضغط انتهيت، وإن لم تجد شيئاً تعدّه فاضغط انتهيت أيضاً.');
@@ -389,6 +391,16 @@ function beginAttr(first) {
 }
 function caughtCount() { return rig.userData.items[ATTRS[state.aIdx]].filter((i) => i.caught).length; }
 function updateCounter() { $('counter').textContent = ATTR_NAME[ATTRS[state.aIdx]] + ': ' + num(caughtCount()); }
+// مساعدة الأحرف والرؤوس: بعد ثلاثة أخطاء في العدّ نفسه تظهر العناصر التي لم تُعدّ
+function revealMissing(attr) {
+  const miss = rig.userData.items[attr].filter((i) => !i.caught);
+  miss.forEach((i) => { i.obj.visible = true; i.hintUntil = performance.now() + 4000; });
+  rig.userData.revealed = true; state.hints++;
+  const w = attr === 'edge' ? 'الأحرف' : 'الرؤوس';
+  return miss.length
+    ? ' مساعدة: ظهرت ' + w + ' التي لم تعدّها باللون الأبيض على المجسم. المسها.'
+    : ' ليس في هذا المجسم ' + (attr === 'edge' ? 'أحرف' : 'رؤوس') + ' أخرى تُعدّ. اضغط انتهيت.';
+}
 function hintMissing() {
   const miss = rig.userData.items[ATTRS[state.aIdx]].find((i) => !i.caught);
   if (miss) { miss.hintUntil = performance.now() + 3500; state.hints++; }
@@ -408,9 +420,11 @@ function onCountTap(res, x, y) {
   let t;
   if (res.type === 'face' && attr === 'face') t = 'هذا سطح منحنٍ وليس وجهاً. الوجه سطح مستوٍ فقط.';
   else if (res.type === 'face' && attr === 'edge') t = 'هذا ليس حرفاً. الحرف هو المكان الذي يلتقي فيه وجهان مستويان.';
-  else if (res.type === 'face') t = 'هذا ليس رأساً. الرأس نقطة، وقد ظهرت الرؤوس نقاطاً بيضاء.';
+  else if (res.type === 'face') t = 'هذا ليس رأساً. الرأس نقطة في المجسم، فابحث عنها وجرّب مرة أخرى.';
   else t = 'اللمسة لم تصب. جرّب مرة أخرى.';
-  if (state.wrongInRound >= 2) { t += ' تلميح: انظر إلى العنصر الذي يومض.'; hintMissing(); }
+  if (attr === 'face') {
+    if (state.wrongInRound >= 2) { t += ' تلميح: انظر إلى العنصر الذي يومض.'; hintMissing(); }
+  } else if (state.wrongInRound >= 3 && !rig.userData.revealed) t += revealMissing(attr);
   say(t, 'bad');
 }
 const EXTRA = {
@@ -429,8 +443,11 @@ function finishAttr() {
   const total = s[KEY_OF[attr]], got = caughtCount();
   if (got < total) {
     wrong();
-    say('ما زال هناك شيء لم تعدّه. اسحب المجسم لتراه من كل الجهات.' + (state.wrongInRound >= 2 ? ' تلميح: انظر إلى العنصر الذي يومض.' : ''), 'bad');
-    if (state.wrongInRound >= 2) hintMissing();
+    let t = 'ما زال هناك شيء لم تعدّه. اسحب المجسم لتراه من كل الجهات.';
+    if (attr === 'face') {
+      if (state.wrongInRound >= 2) { t += ' تلميح: انظر إلى العنصر الذي يومض.'; hintMissing(); }
+    } else if (state.wrongInRound >= 3 && !rig.userData.revealed) t += revealMissing(attr);
+    say(t, 'bad');
     return;
   }
   sfx.win();
@@ -751,6 +768,7 @@ if (TEST) {
   window.__THREE = THREE;
   window.__t = {
     state, SOLIDS, ROUNDS, COUNT_ORDER, TABLE_ORDER, camera,
+    jump(ci, ai) { state.phase = 'count'; state.cIdx = ci; startSolid(); state.aIdx = ai; beginAttr(false); },
     get rig() { return rig; }, get classRigs() { return classRigs; }, get groups() { return groups; },
     project(obj, local) {
       const v = (local || new THREE.Vector3()).clone();
