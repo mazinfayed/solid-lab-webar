@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>مختبر المجسمات</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<video id="cam" playsinline muted autoplay></video>
+<div id="bg"></div>
+<canvas id="gl"></canvas>
+<div id="groups"></div>
+<div id="labels"></div>
+<div id="pops"></div>
+
+<section id="start" class="screen">
+  <div class="panel">
+    <div class="badge">نشاط واقع معزز AR على الويب</div>
+    <h1>مختبر المجسمات</h1>
+    <p>في هذا المختبر تظهر المجسمات الستة. تعدّ أوجهها وأحرفها ورؤوسها بلمسة من إصبعك، ثم تصنّفها في مجموعات.</p>
+    <button id="startCam" class="big">ادخل المختبر مع الكاميرا</button>
+    <button id="startNoCam" class="big alt">ادخل المختبر بدون كاميرا</button>
+    <p class="small">مع الكاميرا اسمح للمتصفح باستعمالها حتى تظهر المجسمات في مكانك. لن تُحفظ أي صورة.</p>
+  </div>
+</section>
+
+<section id="err" class="screen hidden">
+  <div class="panel">
+    <h1>تعذّر تشغيل المختبر</h1>
+    <p id="errText">لم يُحمَّل المختبر كما يجب. حدّث الصفحة بالضغط على Ctrl وF5 معاً، أو جرّب متصفحاً حديثاً مثل Chrome أو Safari.</p>
+  </div>
+</section>
+
+<header id="hud" class="hidden">
+  <div id="stage">المرحلة ١</div>
+  <div id="counter"></div>
+  <button id="tableBtn" type="button">جدولي</button>
+</header>
+
+<section id="card" class="hidden">
+  <p id="msg"></p>
+  <button id="btn" class="big hidden"></button>
+</section>
+
+<section id="tableWrap" class="screen hidden">
+  <div class="panel">
+    <h1>جدول التسجيل</h1>
+    <p class="small">اكتب هذه الأعداد في جدول التسجيل الموجود في الكتاب.</p>
+    <table>
+      <thead><tr><th>المجسم</th><th>الأوجه</th><th>الأحرف</th><th>الرؤوس</th></tr></thead>
+      <tbody id="tableRows"></tbody>
+    </table>
+    <button id="tableClose" class="big">أغلق الجدول</button>
+  </div>
+</section>
+
+<section id="done" class="screen hidden">
+  <div class="panel">
+    <h1>أحسنت!</h1>
+    <div id="stars" aria-label="النجوم"></div>
+    <p id="doneText"></p>
+    <table>
+      <thead><tr><th>المجسم</th><th>الأوجه</th><th>الأحرف</th><th>الرؤوس</th></tr></thead>
+      <tbody id="doneRows"></tbody>
+    </table>
+    <button id="again" class="big alt">ادخل المختبر مرة أخرى</button>
+    <p class="small">انتهى المختبر. ارجع الآن إلى الكتاب: أغلق هذه الصفحة أو اضغط زر الرجوع في جهازك، ثم اضغط الرابط الذي يبدأ التقويم النهائي.</p>
+  </div>
+</section>
+
+<script>
+/* حارس الأخطاء: إن لم يبدأ المختبر خلال ثوانٍ نظهر رسالة واضحة */
+(function () {
+  function show(t) {
+    var e = document.getElementById('err');
+    if (t) document.getElementById('errText').textContent = t;
+    e.classList.remove('hidden');
+    document.getElementById('start').classList.add('hidden');
+  }
+  window.__showErr = show;
+  setTimeout(function () { if (!window.__labReady) show(); }, 6000);
+  if (!(HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) {
+    show('هذا المتصفح قديم ولا يشغّل المختبر. جرّب Chrome أو Safari أو Edge بإصدار حديث.');
+  }
+})();
+</script>
+<script type="importmap">{"imports":{"three":"./libs/three.module.js"}}</script>
+<script type="module" src="app.js?v=4"></script>
+</body>
+</html>
